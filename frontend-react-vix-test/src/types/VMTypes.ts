@@ -1,7 +1,18 @@
+export enum EVMStatus {
+  running = "RUNNING",
+  stopped = "STOPPED",
+  paused = "PAUSED",
+}
+
 export enum ENetworkType {
-  public = 1,
-  public_private = 2,
-  private = 3,
+  public = "public",
+  public_private = "public_private",
+  private = "private",
+}
+
+export enum EStorageType {
+  ssd = "ssd",
+  hd = "hd",
 }
 
 export interface IVMResource {
@@ -12,8 +23,10 @@ export interface IVMResource {
   hasBackup: boolean;
   os: string;
   pass: string;
+  location: string;
   status?: string | null;
-  networkType?: ENetworkType;
+  networkType: string;
+  storageType: string;
   vmLocalization?: { label: string | null; value: unknown } | null;
   oldVM?: {
     vmName: string;
@@ -23,6 +36,9 @@ export interface IVMResource {
     hasBackup: boolean;
     os: string;
     pass: string;
+    location: string;
+    networkType: string;
+    storageType: string;
     status?: string | null;
     vmLocalization?: { label: string | null; value: unknown } | null;
   } | null;
@@ -78,6 +94,7 @@ export interface IVMCreatedResponse {
   status: string | null;
   idBrandMaster: number | null;
   pass: string | null;
+  storageType: EStorageType;
   createdAt: Date | string;
   updatedAt: Date | string;
   deletedAt: Date | string | null;

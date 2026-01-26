@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useAuth } from "./useAuth";
+import { useState, useCallback } from "react";
 import { toast } from "react-toastify";
 import { api } from "../services/api";
 import { IListAll } from "../types/ListAllTypes";
@@ -33,6 +32,8 @@ interface IUpdateBrandMaster {
   cityCode?: number;
   district?: string;
   isPoc?: boolean;
+  minConsumption?: number;
+  discountPercent?: number;
 
   manual?: string;
   termsOfUse?: string;
@@ -76,12 +77,15 @@ interface ICreateNewBrandMaster {
   admEmail: string;
   admPhone: string;
   admPassword: string;
+  admUsername: string;
   brandLogo: string;
   position: "admin";
   mspDomain: string;
   cityCode?: number;
   district?: string;
   isPoc?: boolean;
+  minConsumption?: number;
+  discountPercent?: number;
 }
 
 export interface INewMSPResponse {
@@ -109,14 +113,23 @@ export interface INewMSPResponse {
   cityCode: number | null;
   district: string | null;
   isPoc: boolean;
+  minConsumption: number | null;
+  discountPercent: number | null;
   manual?: string | null;
   termsOfUse?: string | null;
   privacyPolicy?: string | null;
+  users?: Array<{
+    idUser: string;
+    username: string;
+    email: string;
+    fullName: string | null;
+    phone: string | null;
+    role: string;
+  }>;
 }
 
 export const useBrandMasterResources = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const { getAuth } = useAuth();
   const { role, idBrand } = useZUserProfile();
   const { t } = useTranslation();
   const {
@@ -133,11 +146,9 @@ export const useBrandMasterResources = () => {
     domain,
   }: IUpdateBrandMaster) => {
     if (!role || (role !== "admin" && role !== "manager")) return;
-    const auth = await getAuth();
     setIsLoading(true);
     const response = await api.put({
       url: `/brand-master/${idBrand}`,
-      auth,
       data: {
         brandName,
         brandLogo,
@@ -164,11 +175,9 @@ export const useBrandMasterResources = () => {
       return;
     }
 
-    const auth = await getAuth();
     setIsLoading(true);
     const response = await api.put<IBrandMasterResource>({
       url: `/brand-master/${idBrand}`,
-      auth,
       data,
     });
     setIsLoading(false);
@@ -213,11 +222,9 @@ export const useBrandMasterResources = () => {
       return;
     }
 
-    const auth = await getAuth();
     setIsLoading(true);
     const response = await api.post({
       url: `/dns/register`,
-      auth,
       data: {
         idBrandMaster: idBrand,
         domain,
@@ -239,16 +246,14 @@ export const useBrandMasterResources = () => {
       toast.error(t("generic.errorOlnlyAdmin"));
       return;
     }
-    const auth = await getAuth();
     setIsLoading(true);
     const response = await api.post<INewMSPResponse>({
       url: `/brand-master`,
-      auth,
       data: {
         brandName: data.companyName,
         isActive: true,
         brandLogo: data.brandLogo,
-        domain: undefined,
+        domain: data.mspDomain,
         setorName: data.sector,
         fieldName: undefined,
         location: data.locality,
@@ -264,26 +269,42 @@ export const useBrandMasterResources = () => {
         cityCode: data?.cityCode ? data.cityCode : undefined,
         district: data?.district ? data.district : undefined,
         isPoc: Boolean(data?.isPoc),
+        minConsumption: data?.minConsumption ? data.minConsumption : undefined,
+        discountPercent: data?.discountPercent ? data.discountPercent : undefined,
+        admName: data.admName,
+        admEmail: data.admEmail,
+        admPhone: data.admPhone,
+        admPassword: data.admPassword,
+        admUsername: data.admUsername,
       },
     });
 
     setIsLoading(false);
     if (response.error) {
-      toast.error(response.message);
+      const message = response.message.startsWith("errors.") 
+        ? t(response.message) 
+        : response.message;
+      toast.error(message);
       return;
     }
 
     return { brandMaster: response.data };
   };
 
-  const listAllBrands = async () => {
-    const auth = await getAuth();
+  const listAllBrands = useCallback(async (filters?: { search?: string; isPoc?: boolean }) => {
     setIsLoading(true);
+    
+    const params = new URLSearchParams();
+    if (filters?.search) params.append("search", filters.search);
+    if (filters?.isPoc) params.append("isPoc", "true");
+    
+    const queryString = params.toString();
+    const url = queryString ? `/brand-master?${queryString}` : "/brand-master";
+    
     const response = await api.get<IListAll<INewMSPResponse>>({
-      url: "/brand-master",
-      auth,
+      url,
     });
-    setIsLoading(true);
+    setIsLoading(false);
 
     if (response.error) {
       toast.error(response.message);
@@ -294,7 +315,7 @@ export const useBrandMasterResources = () => {
       };
     }
     return response.data;
-  };
+  }, []);
 
   const deleteBrandMaster = async (brandMasterId: number | string) => {
     if (!brandMasterId) return null;
@@ -303,13 +324,11 @@ export const useBrandMasterResources = () => {
       toast.error(t("generic.errorOlnlyAdmin"));
       return;
     }
-    const auth = await getAuth();
     setIsLoading(true);
     const response = await api.delete<{
       brandMaster: IBrandMasterBasicInfo;
     }>({
       url: `/brand-master/${brandMasterId}`,
-      auth,
     });
 
     setIsLoading(false);
@@ -330,10 +349,8 @@ export const useBrandMasterResources = () => {
       toast.error(t("generic.errorOlnlyAdmin"));
       return;
     }
-    const auth = await getAuth();
     const response = await api.put<INewMSPResponse>({
       url: `/brand-master/${brandMasterId}`,
-      auth,
       data: {
         brandName: data.brandName,
         emailContact: data.emailContact,
@@ -347,9 +364,12 @@ export const useBrandMasterResources = () => {
         placeNumber: data.placeNumber,
         smsContact: data.smsContact,
         brandLogo: data.brandLogo,
+        domain: data.domain,
         cityCode: data?.cityCode ? data.cityCode : undefined,
         district: data?.district ? data.district : undefined,
         isPoc: Boolean(data?.isPoc),
+        minConsumption: data?.minConsumption ? data.minConsumption : undefined,
+        discountPercent: data?.discountPercent ? data.discountPercent : undefined,
       },
     });
 
@@ -365,11 +385,9 @@ export const useBrandMasterResources = () => {
 
   const getSelf = async () => {
     if (!idBrand) return null;
-    const auth = await getAuth();
     setIsLoading(true);
     const response = await api.get<INewMSPResponse>({
       url: `/brand-master/${idBrand}`,
-      auth,
     });
     setIsLoading(true);
 

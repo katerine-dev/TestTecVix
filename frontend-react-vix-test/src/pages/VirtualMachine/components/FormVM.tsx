@@ -1,6 +1,6 @@
 import { Divider, Stack } from "@mui/material";
 import { LabelInputVM } from "./LabelInputVM";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TextRob18Font2M } from "../../../components/Text2M";
 import { useZTheme } from "../../../stores/useZTheme";
@@ -64,10 +64,10 @@ export const FormVM = () => {
     resetAll,
   } = useZVMSugestion();
 
-  const vmStorageType = {
+  const [vmStorageType, setVmStorageType] = useState<TOptionsTyped<string>>({
     value: "ssd",
     label: "SSD",
-  };
+  });
   const handleCancel = () => {
     setVmPassword(genStrongPass(MIN_PASS_SIZE));
     setVmName("");
@@ -78,6 +78,7 @@ export const FormVM = () => {
     setVmLocalization(null);
     setHasBackup(false);
     setVmNetwork(networkTypeOptions[0]);
+    setVmStorageType(storageOptions[0]);
   };
 
   const handleCreateVm = async () => {
@@ -99,14 +100,16 @@ export const FormVM = () => {
 
     await createVm({
       ...vm,
-      networkType: vmNetwork?.value,
+      networkType: vmNetwork.value,
+      storageType: vmStorageType.value,
       vmName: vmName,
       vCPU: vmvCpu,
       ram: vmMemory,
       disk: vmDisk,
       hasBackup: hasBackup,
-      os: String(vmSO?.value) || "",
+      os: vmSO.value as string,
       pass: vmPassword,
+      location: vmLocalization.value as string,
     });
   };
 
@@ -129,7 +132,7 @@ export const FormVM = () => {
     if (sugestionVCPU) setVmvCpu(sugestionVCPU);
     if (sugestionRAM) setVmMemory(sugestionRAM);
     if (sugestionDisk) setVmDisk(sugestionDisk);
-  }, [sugestionOS, sugestionVCPU, sugestionRAM, sugestionDisk]);
+  }, [sugestionOS, sugestionVCPU, sugestionRAM, sugestionDisk, setVmSO, setVmvCpu, setVmMemory, setVmDisk]);
 
   useEffect(() => {
     if (!vmNetwork) {
@@ -224,8 +227,9 @@ export const FormVM = () => {
             data={localizationOptions}
             value={vmLocalization}
             onChange={setVmLocalization}
+            placeholder={t("createVm.selectLocation")}
           />
-          <BTNISOsSection vmNameLabel={vmSO?.label} />
+          <BTNISOsSection value={vmSO} onChange={setVmSO} />
         </Stack>
         {/* Sliders */}
         <Stack
@@ -284,11 +288,12 @@ export const FormVM = () => {
             }}
           >
             <DropDowText
-              disabled
               label={t("createVm.storageType")}
               data={storageOptions}
               value={vmStorageType}
-              onChange={() => {}}
+              onChange={(v) =>
+                v && setVmStorageType({ label: v.label, value: v.value as string })
+              }
               sxContainer={{
                 maxWidth: "180px",
               }}

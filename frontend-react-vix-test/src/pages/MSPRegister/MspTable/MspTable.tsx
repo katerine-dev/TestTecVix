@@ -8,10 +8,10 @@ import { useTranslation } from "react-i18next";
 import { PencilCicleIcon } from "../../../icons/PencilCicleIcon";
 import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
-import { useZUserProfile } from "../../../stores/useZUserProfile";
 import { useZMspRegisterPage } from "../../../stores/useZMspRegisterPage";
 import { useBrandMasterResources } from "../../../hooks/useBrandMasterResources";
 import moment from "moment";
+import { useAuth } from "../../../auth/PrivatePage";
 
 export const MspTable = () => {
   const { theme, mode } = useZTheme();
@@ -44,21 +44,30 @@ export const MspTable = () => {
     setEnterOnEditing,
     setShowAddressFields,
     setIsPoc,
+    setMinConsumption,
+    setDiscountPercent,
+    setAdmName,
+    setAdmEmail,
+    setAdmUsername,
+    setAdmPhone,
     isPocFilter,
   } = useZMspRegisterPage();
 
   const { listAllBrands } = useBrandMasterResources();
 
-  const { role } = useZUserProfile();
+  const { isAdmin, isManagerOrAdmin } = useAuth();
 
   useEffect(() => {
     const fetchMsps = async () => {
-      const response = await listAllBrands();
+      const response = await listAllBrands({
+        search: mspTableFilter || undefined,
+        isPoc: isPocFilter || undefined,
+      });
       return setMspList(response.result);
     };
 
     fetchMsps();
-  }, []);
+  }, [mspTableFilter, isPocFilter, listAllBrands, setMspList]);
 
   const startEditing = (index: number) => {
     setShowAddressFields(true);
@@ -95,6 +104,15 @@ export const MspTable = () => {
     setCityCode(msp?.cityCode ? `${msp.cityCode}` : "");
     setDistrict(msp?.district || "");
     setIsPoc(Boolean(msp?.isPoc));
+    setMinConsumption(msp?.minConsumption ? `${msp.minConsumption}` : "0");
+    setDiscountPercent(msp?.discountPercent ? `${msp.discountPercent}` : "0");
+    const adminUser = msp?.users?.[0];
+    if (adminUser) {
+      setAdmName(adminUser.fullName || "");
+      setAdmEmail(adminUser.email || "");
+      setAdmUsername(adminUser.username || "");
+      setAdmPhone(adminUser.phone || "");
+    }
   };
 
   return (
@@ -106,15 +124,7 @@ export const MspTable = () => {
         gap: "16px",
       }}
     >
-      {[...mspList]
-        .filter(
-          (msp) =>
-            msp.brandName
-              .toLowerCase()
-              .includes(mspTableFilter.toLowerCase()) &&
-            (!isPocFilter || msp.isPoc === isPocFilter),
-        )
-        .map((msp, index) => (
+      {mspList.map((msp, index) => (
           <Fragment key={`${msp.idBrandMaster}-${msp.brandName}`}>
             <Box
               sx={{
@@ -278,26 +288,28 @@ export const MspTable = () => {
                   "@media (max-width: 600px)": { display: "none" },
                 }}
               >
-                <IconButton
-                  onClick={() =>
-                    isEditing.includes(msp.idBrandMaster)
-                      ? saveEdit()
-                      : handleEdit(msp.idBrandMaster)
-                  }
-                >
-                  {isEditing.includes(msp.idBrandMaster) ? (
-                    <CheckCircleOutlineRoundedIcon
-                      sx={{
-                        color: theme[mode].blueMedium,
-                        width: "24px",
-                        height: "24px",
-                      }}
-                    />
-                  ) : (
-                    <PencilCicleIcon fill={theme[mode].blueMedium} />
-                  )}
-                </IconButton>
-                {role === "admin" && (
+                {isManagerOrAdmin && (
+                  <IconButton
+                    onClick={() =>
+                      isEditing.includes(msp.idBrandMaster)
+                        ? saveEdit()
+                        : handleEdit(msp.idBrandMaster)
+                    }
+                  >
+                    {isEditing.includes(msp.idBrandMaster) ? (
+                      <CheckCircleOutlineRoundedIcon
+                        sx={{
+                          color: theme[mode].blueMedium,
+                          width: "24px",
+                          height: "24px",
+                        }}
+                      />
+                    ) : (
+                      <PencilCicleIcon fill={theme[mode].blueMedium} />
+                    )}
+                  </IconButton>
+                )}
+                {isAdmin && (
                   <IconButton
                     onClick={() => {
                       setMspToBeDeleted(msp);

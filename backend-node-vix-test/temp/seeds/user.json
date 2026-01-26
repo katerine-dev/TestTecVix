@@ -1,1 +1,102 @@
-{}
+[
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440000",
+    "username": "admin_vituax",
+    "password": "$2a$10$0LrTvBc76RzoKV.u3N42/.igOBCA/sYyvftuyEdrU78daxXgWLk9S",
+    "email": "admin@vituax.com",
+    "role": "admin",
+    "idBrandMaster": null,
+    "isActive": true
+  },
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440006",
+    "username": "manager_vituax",
+    "password": "$2a$10$BXltBDqlwxh3VWtDg1x5cOn1/RbbgHBQKdP4a832NvnnwheBJayi6",
+    "email": "manager@vituax.com",
+    "role": "manager",
+    "idBrandMaster": null,
+    "isActive": true
+  },
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440007",
+    "username": "member_vituax",
+    "password": "$2a$10$.M8DwggnOaQsfi6BBIat7.Z35aDaEaikTLwEquB0mWdJecA//IaFa",
+    "email": "member@vituax.com",
+    "role": "member",
+    "idBrandMaster": null,
+    "isActive": true
+  },
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440001",
+    "username": "admin_alpha",
+    "password": "$2a$10$0LrTvBc76RzoKV.u3N42/.igOBCA/sYyvftuyEdrU78daxXgWLk9S",
+    "email": "admin@alpha.com",
+    "role": "admin",
+    "idBrandMaster": 1,
+    "isActive": true
+  },
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440002",
+    "username": "manager_alpha",
+    "password": "$2a$10$BXltBDqlwxh3VWtDg1x5cOn1/RbbgHBQKdP4a832NvnnwheBJayi6",
+    "email": "manager@alpha.com",
+    "role": "manager",
+    "idBrandMaster": 1,
+    "isActive": true
+  },
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440003",
+    "username": "member_alpha",
+    "password": "$2a$10$.M8DwggnOaQsfi6BBIat7.Z35aDaEaikTLwEquB0mWdJecA//IaFa",
+    "email": "member@alpha.com",
+    "role": "member",
+    "idBrandMaster": 1,
+    "isActive": true
+  },
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440004",
+    "username": "admin_beta",
+    "password": "$2a$10$0LrTvBc76RzoKV.u3N42/.igOBCA/sYyvftuyEdrU78daxXgWLk9S",
+    "email": "admin@beta.com",
+    "role": "admin",
+    "idBrandMaster": 2,
+    "isActive": true
+  },
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440005",
+    "username": "manager_beta",
+    "password": "$2a$10$BXltBDqlwxh3VWtDg1x5cOn1/RbbgHBQKdP4a832NvnnwheBJayi6",
+    "email": "manager@beta.com",
+    "role": "manager",
+    "idBrandMaster": 2,
+    "isActive": true
+  },
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440008",
+    "username": "member_beta",
+    "password": "$2a$10$.M8DwggnOaQsfi6BBIat7.Z35aDaEaikTLwEquB0mWdJecA//IaFa",
+    "email": "member@beta.com",
+    "role": "member",
+    "idBrandMaster": 2,
+    "isActive": true
+  },
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440009",
+    "username": "inactive_user",
+    "password": "$2a$10$0LrTvBc76RzoKV.u3N42/.igOBCA/sYyvftuyEdrU78daxXgWLk9S",
+    "email": "inactive@test.com",
+    "role": "member",
+    "idBrandMaster": 1,
+    "isActive": false
+  },
+  {
+    "idUser": "550e8400-e29b-41d4-a716-446655440010",
+    "username": "deleted_user",
+    "password": "$2a$10$0LrTvBc76RzoKV.u3N42/.igOBCA/sYyvftuyEdrU78daxXgWLk9S",
+    "email": "deleted@test.com",
+    "role": "member",
+    "idBrandMaster": 1,
+    "isActive": true,
+    "deletedAt": "2025-01-01T00:00:00.000Z"
+  }
+]

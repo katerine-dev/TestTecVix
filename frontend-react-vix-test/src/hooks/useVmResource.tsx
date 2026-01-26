@@ -3,13 +3,13 @@ import { api } from "../services/api";
 import { useZUserProfile } from "../stores/useZUserProfile";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "./useAuth";
 import { useState } from "react";
 import { passwordRegex, validatePassword } from "../utils/genStrongPass";
 import { MIN_PASS_SIZE } from "../configs/contants";
 
 import {
   ENetworkType,
+  EVMStatus,
   IVMCreatedResponse,
   IVMResource,
 } from "../types/VMTypes";
@@ -28,7 +28,6 @@ export const useVmResource = () => {
   const { t } = useTranslation();
   const { idBrand, role } = useZUserProfile();
   const navigate = useNavigate();
-  const { getAuth } = useAuth();
 
   const osNotFound = {
     idVMISO: 0,
@@ -126,13 +125,11 @@ export const useVmResource = () => {
   const createVm = async (vm: IVMResource) => {
     setIsLoadingCreateVM(true);
 
-    const auth = await getAuth();
     const response = await api.post<IVMCreatedResponse>({
       url: "/vm",
       data: {
         ...vm,
       },
-      auth,
     });
 
     if (response.error) {
@@ -152,11 +149,9 @@ export const useVmResource = () => {
     idVM: number;
     vmName: string;
   }) => {
-    const auth = await getAuth();
     const response = await api.put<IVMCreatedResponse>({
       url: `/vm/${idVM}`,
       data: { vmName },
-      auth,
     });
     if (response.error) {
       toast.error(response.message);
@@ -172,20 +167,18 @@ export const useVmResource = () => {
     status,
   }: {
     idVM: number;
-    status: "RUNNING" | "STOPPED" | "PAUSED";
+    status: EVMStatus;
   }) => {
-    const auth = await getAuth();
     const response = await api.put<IVMCreatedResponse>({
       url: `/vm/${idVM}`,
       data: { status },
-      auth,
     });
     if (response.error) {
       toast.error(response.message);
       return null;
     }
 
-    return response.data;
+    return true;
   };
 
   const updateDiskSizeVm = async ({
@@ -195,11 +188,9 @@ export const useVmResource = () => {
     idVM: number;
     disk: number;
   }) => {
-    const auth = await getAuth();
     const response = await api.put<IVMCreatedResponse>({
       url: `/vm/${idVM}`,
       data: { disk },
-      auth,
     });
 
     if (response.error) {
@@ -213,10 +204,8 @@ export const useVmResource = () => {
 
   const getVMById = async (idVM: number) => {
     setIsLoading(true);
-    const auth = await getAuth();
     const response = await api.get<IVMCreatedResponse>({
       url: `/vm/${idVM}`,
-      auth,
       tryRefetch: true,
     });
     setIsLoading(false);
@@ -229,7 +218,6 @@ export const useVmResource = () => {
   };
 
   const updateVM = async (vm: IVMResource, idVM: number) => {
-    const auth = await getAuth();
     setIsLoadingUpdateVM(true);
     const [response] = await Promise.all([
       api.put<IVMCreatedResponse>({
@@ -238,7 +226,6 @@ export const useVmResource = () => {
           ...vm,
           idBrandMaster: idBrand,
         },
-        auth,
       }),
     ]);
 
@@ -256,17 +243,15 @@ export const useVmResource = () => {
     if (role !== "admin") return toast.error(t("generic.errorOlnlyAdmin"));
     if (!idVM) return;
     setIsLoadingDeleteVM(true);
-    const auth = await getAuth();
     const response = await api.delete<IVMCreatedResponse>({
       url: `/vm/${idVM}`,
-      auth,
     });
     if (response.error) {
       toast.error(response.message);
       return setIsLoadingDeleteVM(false);
     }
 
-    return response.data;
+    return true;
   };
 
   const getOS = ({
@@ -296,7 +281,7 @@ export const useVmResource = () => {
     networkTypeValue,
   }: {
     networkTypeLabel?: string;
-    networkTypeValue?: number;
+    networkTypeValue?: ENetworkType;
   }): { value: ENetworkType; label: string } => {
     if (networkTypeLabel)
       return (
@@ -311,11 +296,21 @@ export const useVmResource = () => {
     return networkTypeOptions[0];
   };
 
+  const getStorageType = (
+    storageTypeValue?: string,
+  ): { value: string; label: string } => {
+    if (storageTypeValue) {
+      return (
+        storageOptions?.find((st) => st.value === storageTypeValue) ||
+        storageOptions[0]
+      );
+    }
+    return storageOptions[0];
+  };
+
   const monitoringVMStatus = async (idVM: number) => {
-    const auth = await getAuth();
     const response = await api.get<boolean>({
       url: `/vm/monitoring/status/${idVM}`,
-      auth,
     });
     if (response.error) {
       toast.error(response.message);
@@ -334,6 +329,7 @@ export const useVmResource = () => {
     deleteVM,
     getOS,
     getNetworkType,
+    getStorageType,
     storageOptions,
     localizationOptions,
     isLoading,

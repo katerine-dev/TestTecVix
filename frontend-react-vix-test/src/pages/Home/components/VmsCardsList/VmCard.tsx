@@ -25,7 +25,8 @@ import { ChartBarIcon } from "../../../../icons/ChartIcon";
 import { TextRob14Font1Xs } from "../../../../components/Text1Xs";
 import { TerminalIcon } from "../../../../icons/TerminalIcon";
 import { MonitorIcon } from "../../../../icons/MonitorIcon";
-import { IVMTask, taskMock } from "../../../../types/VMTypes";
+import { EVMStatus, IVMTask, taskMock } from "../../../../types/VMTypes";
+import { useAuth } from "../../../../auth/PrivatePage";
 
 export interface IVmCardProps {
   vmId: number;
@@ -53,6 +54,7 @@ export const VmCard = ({
 }: IVmCardProps) => {
   const { mode, theme } = useZTheme();
   const { t } = useTranslation();
+  const { isManagerOrAdmin } = useAuth();
   const [vmNameState, setVmNameState] = useState<string | number>(vmName);
   const [cpuState, setCpuState] = useState<number | string>(cpu);
   const [memoryState, setMemoryState] = useState<number | string>(memory);
@@ -69,10 +71,13 @@ export const VmCard = ({
   const {
     updateThisVm,
     setUpdateThisVm,
+    currentIdVM,
     setCurrentIdVM,
     setCurrentVMOS,
     setCurrentVMName,
   } = useZGlobalVar();
+
+  const isSelected = currentIdVM === vmId;
 
   const {
     updateNameVm,
@@ -80,6 +85,7 @@ export const VmCard = ({
     getVMById: getVMByIdResource,
     isLoading,
     getOS,
+    updateVMStatus,
   } = useVmResource();
 
   const getVMById = async () => {
@@ -107,10 +113,17 @@ export const VmCard = ({
   };
 
   const handleConfirm = async () => {
-    if (statusState !== preStatusState) {
-      setPreStatusState(statusState);
-
-      await getVMById();
+    if (statusState !== preStatusState && statusState) {
+      const result = await updateVMStatus({
+        idVM: vmId,
+        status: statusState as EVMStatus,
+      });
+      if (result) {
+        setPreStatusState(statusState);
+        await getVMById();
+      } else {
+        setStatusState(preStatusState);
+      }
     }
     setShowConfirmation(false);
   };
@@ -193,21 +206,23 @@ export const VmCard = ({
           >
             {vmNameState}
           </TextRob20Font1MC>
-          <IconButton
-            onClick={() => setOpenModal(true)}
-            sx={{
-              backgroundColor: theme[mode].blue,
-              padding: "2px",
-              width: "20px",
-              height: "20px",
-              "&:hover": {
+          {isManagerOrAdmin && (
+            <IconButton
+              onClick={() => setOpenModal(true)}
+              sx={{
                 backgroundColor: theme[mode].blue,
-                opacity: 0.8,
-              },
-            }}
-          >
-            <PencilIcon fill={"#FFFFFF"} />
-          </IconButton>
+                padding: "2px",
+                width: "20px",
+                height: "20px",
+                "&:hover": {
+                  backgroundColor: theme[mode].blue,
+                  opacity: 0.8,
+                },
+              }}
+            >
+              <PencilIcon fill={"#FFFFFF"} />
+            </IconButton>
+          )}
         </Stack>
         {/* Status */}
         <Stack mt={"12px"}>
@@ -218,73 +233,77 @@ export const VmCard = ({
           />
         </Stack>
         {/* Actions */}
-        <Stack
-          sx={{
-            flexDirection: "row",
-            width: "100%",
-            justifyContent: "center",
-            mt: "16px",
-          }}
-        >
-          {/* Start */}
-          <Btn
-            disabled={checkStatus(statusState, taskState?.action).isWaiting}
-            onClick={handleStart}
-            className="w-full"
+        {isManagerOrAdmin && (
+          <Stack
             sx={{
-              borderRadius: "8px 0px 0px 8px",
-              padding: "0px",
-              backgroundColor: actionExec ? theme[mode].blue : "transparent",
-              border:
-                checkStatus(statusState, taskState?.action).isStopped ||
-                  checkStatus(statusState, taskState?.action).isPaused
+              flexDirection: "row",
+              width: "100%",
+              justifyContent: "center",
+              mt: "16px",
+            }}
+          >
+            {/* Start */}
+            <Btn
+              disabled={checkStatus(statusState, taskState?.action).isWaiting}
+              onClick={handleStart}
+              className="w-full"
+              sx={{
+                borderRadius: "8px 0px 0px 8px",
+                padding: "0px",
+                backgroundColor: actionExec ? theme[mode].blue : "transparent",
+                border:
+                  checkStatus(statusState, taskState?.action).isStopped ||
+                    checkStatus(statusState, taskState?.action).isPaused
+                    ? "1px solid"
+                    : "0px solid",
+                borderColor: actionExec ? theme[mode].blue : theme[mode].tertiary,
+                ":disabled": { opacity: 0.5 },
+              }}
+            >
+              <TextRob12Font2Xs
+                sx={{
+                  color: actionExec ? theme[mode].btnText : theme[mode].tertiary,
+                  fontWeight: actionExec ? "500" : "400",
+                  letterSpacing: "0.5px",
+                  lineHeight: "22px",
+                }}
+              >
+                {t("home.start")}
+              </TextRob12Font2Xs>
+            </Btn>
+            {/* Stop */}
+            <Btn
+              disabled={checkStatus(statusState, taskState?.action).isWaiting}
+              onClick={handleStop}
+              className="w-full"
+              sx={{
+                borderRadius: "0px 8px 8px 0px",
+                padding: "0px",
+                backgroundColor: actionPause
+                  ? theme[mode].blueMedium
+                  : "transparent",
+                border: checkStatus(statusState, taskState?.action).isRunning
                   ? "1px solid"
                   : "0px solid",
-              borderColor: actionExec ? theme[mode].blue : theme[mode].tertiary,
-            }}
-          >
-            <TextRob12Font2Xs
-              sx={{
-                color: actionExec ? theme[mode].btnText : theme[mode].tertiary,
-                fontWeight: actionExec ? "500" : "400",
-                letterSpacing: "0.5px",
-                lineHeight: "22px",
+                borderColor: actionPause
+                  ? theme[mode].blueMedium
+                  : theme[mode].tertiary,
+                ":disabled": { opacity: 0.5 },
               }}
             >
-              {t("home.start")}
-            </TextRob12Font2Xs>
-          </Btn>
-          {/* Stop */}
-          <Btn
-            disabled={checkStatus(statusState, taskState?.action).isWaiting}
-            onClick={handleStop}
-            className="w-full"
-            sx={{
-              borderRadius: "0px 8px 8px 0px",
-              padding: "0px",
-              backgroundColor: actionPause
-                ? theme[mode].blueMedium
-                : "transparent",
-              border: checkStatus(statusState, taskState?.action).isRunning
-                ? "1px solid"
-                : "0px solid",
-              borderColor: actionPause
-                ? theme[mode].blueMedium
-                : theme[mode].tertiary,
-            }}
-          >
-            <TextRob12Font2Xs
-              sx={{
-                color: actionPause ? theme[mode].btnText : theme[mode].tertiary,
-                letterSpacing: "0.5px",
-                fontWeight: actionPause ? "500" : "400",
-                lineHeight: "22px",
-              }}
-            >
-              {t("home.stop")}
-            </TextRob12Font2Xs>
-          </Btn>
-        </Stack>
+              <TextRob12Font2Xs
+                sx={{
+                  color: actionPause ? theme[mode].btnText : theme[mode].tertiary,
+                  letterSpacing: "0.5px",
+                  fontWeight: actionPause ? "500" : "400",
+                  lineHeight: "22px",
+                }}
+              >
+                {t("home.stop")}
+              </TextRob12Font2Xs>
+            </Btn>
+          </Stack>
+        )}
         {/* Owner */}
         <Stack
           sx={{
@@ -390,22 +409,33 @@ export const VmCard = ({
             >
               {t("home.disk")}
             </TextRob16FontL>
-            <IconButton
-              onClick={() => setOpenModalSlider(true)}
-              sx={{
-                backgroundColor: theme[mode].grayLight,
-                flexDirection: "row",
-                padding: "0px 4px",
-                borderRadius: "4px",
-                marginRight: "-4px",
-                gap: "6px",
-                "&:hover": {
+            {isManagerOrAdmin ? (
+              <IconButton
+                onClick={() => setOpenModalSlider(true)}
+                sx={{
                   backgroundColor: theme[mode].grayLight,
-                  opacity: 0.8,
-                },
-              }}
-            >
-              <PencilIcon fill={theme[mode].primary} />
+                  flexDirection: "row",
+                  padding: "0px 4px",
+                  borderRadius: "4px",
+                  marginRight: "-4px",
+                  gap: "6px",
+                  "&:hover": {
+                    backgroundColor: theme[mode].grayLight,
+                    opacity: 0.8,
+                  },
+                }}
+              >
+                <PencilIcon fill={theme[mode].primary} />
+                <TextRob16FontL
+                  sx={{
+                    fontWeight: "500",
+                    color: theme[mode].primary,
+                  }}
+                >
+                  {diskState}GB
+                </TextRob16FontL>
+              </IconButton>
+            ) : (
               <TextRob16FontL
                 sx={{
                   fontWeight: "500",
@@ -414,7 +444,7 @@ export const VmCard = ({
               >
                 {diskState}GB
               </TextRob16FontL>
-            </IconButton>
+            )}
           </Stack>
           <Divider
             sx={{
@@ -499,22 +529,23 @@ export const VmCard = ({
             }}
             sx={{
               width: "100%",
-              border: "1px solid",
+              border: isSelected ? "2px solid" : "1px solid",
               borderColor: theme[mode].blueDark,
               borderRadius: "8px",
               display: "flex",
               flexDirection: "row",
+              backgroundColor: isSelected ? theme[mode].blueDark : "transparent",
               ":disabled": {
                 opacity: 0.4,
               },
             }}
           >
-            <ChartBarIcon fill={theme[mode].blueDark} />
+            <ChartBarIcon fill={isSelected ? theme[mode].btnText : theme[mode].blueDark} />
             <TextRob14Font1Xs
               sx={{
-                color: theme[mode].blueDark,
+                color: isSelected ? theme[mode].btnText : theme[mode].blueDark,
                 fontSize: "12px",
-                fontWeight: "500",
+                fontWeight: isSelected ? "700" : "500",
                 lineHeight: "16px",
                 wordWrap: "break-word",
               }}

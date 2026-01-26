@@ -1,46 +1,90 @@
-import { brandMaster, user } from "@prisma/client";
+import { brandMaster, user, ERole } from "@prisma/client";
+import bcrypt from "bcryptjs";
 import { BrandMasterModel } from "../models/BrandMasterModel";
+import { UserModel } from "../models/UserModel";
 import { querySchema } from "../types/validations/Queries/queryListAll";
 import {
-  brandMasterSchema,
-  TBrandMaster,
+  createBrandMasterSchema,
+  updateBrandMasterSchema,
+  TCreateBrandMaster,
+  TUpdateBrandMaster,
 } from "../types/validations/BrandMaster/createBrandMaster";
 import { AppError } from "../errors/AppError";
 import { ERROR_MESSAGE } from "../constants/erroMessages";
 import { STATUS_CODE } from "../constants/statusCode";
 
 export class BrandMasterService {
-  constructor() { }
+  constructor() {}
   private brandMasterModel = new BrandMasterModel();
+  private userModel = new UserModel();
 
   async getSelf(domain: string) {
     return await this.brandMasterModel.getSelf(domain);
   }
 
-  async getById(idBrandMaster: number) {
-    return this.brandMasterModel.getById(idBrandMaster);
+  async getById(idBrandMaster: number, userIdBrandMaster: number | null) {
+    const brandMaster = await this.brandMasterModel.getById(
+      idBrandMaster,
+      userIdBrandMaster,
+    );
+    if (!brandMaster) {
+      throw new AppError(
+        ERROR_MESSAGE.BRAND_MASTER_NOT_FOUND,
+        STATUS_CODE.NOT_FOUND,
+      );
+    }
+    return brandMaster;
   }
 
-  async listAll(query: unknown) {
+  async listAll(query: unknown, user: user) {
     const validQuery = querySchema.parse(query);
-    return this.brandMasterModel.listAll(validQuery);
+    return this.brandMasterModel.listAll(validQuery, user.idBrandMaster);
   }
 
-  async createNewBrandMaster(data: TBrandMaster, user: user) {
-    const validData = brandMasterSchema.parse(data);
+  async createNewBrandMaster(data: TCreateBrandMaster, user: user) {
+    const validData = createBrandMasterSchema.parse(data);
 
-    if (validData.contract) {
-      validData.contractAt = new Date();
+    const {
+      admName,
+      admEmail,
+      admPhone,
+      admPassword,
+      admUsername,
+      ...brandMasterData
+    } = validData;
+
+    if (brandMasterData.contract) {
+      brandMasterData.contractAt = new Date();
     }
 
-    if (validData.isPoc) {
-      validData.pocOpenedAt = new Date();
+    if (brandMasterData.isPoc) {
+      brandMasterData.pocOpenedAt = new Date();
     }
 
     const newBrandMaster =
-      await this.brandMasterModel.createNewBrandMaster(validData);
+      await this.brandMasterModel.createNewBrandMaster(brandMasterData);
 
-    return newBrandMaster;
+    let adminUser = null;
+    if (admEmail && admPassword && admUsername) {
+      try {
+        const hashedPassword = await bcrypt.hash(admPassword, 10);
+        adminUser = await this.userModel.createUser({
+          username: admUsername,
+          email: admEmail,
+          password: hashedPassword,
+          role: ERole.admin,
+          idBrandMaster: newBrandMaster.idBrandMaster,
+          profileImgUrl: null,
+          fullName: admName || null,
+          phone: admPhone || null,
+          isActive: true,
+        });
+      } catch (error) {
+        console.error("Failed to create admin user:", error);
+      }
+    }
+
+    return { ...newBrandMaster, adminUser };
   }
 
   private async update({
@@ -48,7 +92,7 @@ export class BrandMasterService {
     idBrandMaster,
   }: {
     user: user;
-    validData: TBrandMaster;
+    validData: TUpdateBrandMaster;
     idBrandMaster: number;
     oldBrandMaster: brandMaster;
   }) {
@@ -59,17 +103,19 @@ export class BrandMasterService {
   }
 
   async updateBrandMaster(idBrandMaster: number, data: unknown, user: user) {
-    if (user.idBrandMaster && user.idBrandMaster !== idBrandMaster) {
-      throw new AppError(ERROR_MESSAGE.UNAUTHORIZED, STATUS_CODE.UNAUTHORIZED);
-    }
-    const validData = brandMasterSchema.parse(data);
-    const oldBrandMaster = await this.brandMasterModel.getById(idBrandMaster);
+    const oldBrandMaster = await this.getById(
+      idBrandMaster,
+      user.idBrandMaster,
+    );
+
     if (!oldBrandMaster) {
       throw new AppError(
         ERROR_MESSAGE.BRAND_MASTER_NOT_FOUND,
         STATUS_CODE.NOT_FOUND,
       );
     }
+
+    const validData = updateBrandMasterSchema.parse(data);
 
     if (
       !oldBrandMaster.contract &&
@@ -96,7 +142,11 @@ export class BrandMasterService {
   }
 
   async deleteBrandMaster(idBrandMaster: number, user: user) {
-    const oldBrandMaster = await this.brandMasterModel.getById(idBrandMaster);
+    const oldBrandMaster = await this.getById(
+      idBrandMaster,
+      user.idBrandMaster,
+    );
+
     if (!oldBrandMaster) {
       throw new AppError(
         ERROR_MESSAGE.BRAND_MASTER_NOT_FOUND,

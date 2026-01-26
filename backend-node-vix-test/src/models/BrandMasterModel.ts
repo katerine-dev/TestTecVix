@@ -1,5 +1,5 @@
 import { prisma } from "../database/client";
-import { TBrandMaster } from "../types/validations/BrandMaster/createBrandMaster";
+import { TBrandMaster, TUpdateBrandMaster } from "../types/validations/BrandMaster/createBrandMaster";
 import { TQuery } from "../types/validations/Queries/queryListAll";
 import moment from "moment";
 
@@ -31,16 +31,29 @@ export class BrandMasterModel {
     });
   }
 
-  async getById(idBrandMaster: number) {
-    return prisma.brandMaster.findUnique({
-      where: { idBrandMaster },
+  async getById(idBrandMaster: number, userIdBrandMaster?: number | null) {
+    // Se o usuário pertence a um BrandMaster, só pode ver o seu próprio
+    if (userIdBrandMaster && userIdBrandMaster !== idBrandMaster) {
+      return null;
+    }
+    
+    return prisma.brandMaster.findFirst({
+      where: {
+        idBrandMaster,
+        deletedAt: null,
+      },
     });
   }
 
-  async totalCount(query: TQuery, isIncludeDeleted?: boolean) {
+  async totalCount(
+    query: TQuery,
+    idBrandMaster?: number | null,
+    isIncludeDeleted?: boolean,
+  ) {
     return prisma.brandMaster.count({
       where: {
-        ...(!isIncludeDeleted && { deletedAt: null }),
+        deletedAt: isIncludeDeleted ? undefined : null,
+        idBrandMaster: idBrandMaster ?? undefined,
         isPoc: query.isPoc,
         brandName: {
           contains: query.search,
@@ -49,7 +62,11 @@ export class BrandMasterModel {
     });
   }
 
-  async listAll(query: TQuery, isIncludeDeleted?: boolean) {
+  async listAll(
+    query: TQuery,
+    idBrandMaster?: number | null,
+    isIncludeDeleted?: boolean,
+  ) {
     const limit = query.limit || 0;
     const skip = query.page ? query.page * limit : query.offset || 0;
     const orderBy =
@@ -59,18 +76,38 @@ export class BrandMasterModel {
 
     const brands = await prisma.brandMaster.findMany({
       where: {
-        ...(!isIncludeDeleted && { deletedAt: null }),
+        deletedAt: isIncludeDeleted ? undefined : null,
+        idBrandMaster: idBrandMaster ?? undefined,
         isPoc: query.isPoc,
         brandName: {
           contains: query.search,
         },
       },
+      include: {
+        users: {
+          where: {
+            role: "admin",
+            deletedAt: null,
+          },
+          take: 1,
+          select: {
+            idUser: true,
+            username: true,
+            email: true,
+            role: true,
+          },
+        },
+      },
       take: limit || undefined,
       skip,
-      ...(orderBy.length ? { orderBy } : { orderBy: [{ updatedAt: "desc" }] }),
+      orderBy: orderBy.length ? orderBy : [{ updatedAt: "desc" }],
     });
 
-    const totalCount = await this.totalCount(query, isIncludeDeleted);
+    const totalCount = await this.totalCount(
+      query,
+      idBrandMaster,
+      isIncludeDeleted,
+    );
     return { totalCount, result: brands };
   }
 
@@ -78,7 +115,7 @@ export class BrandMasterModel {
     return prisma.brandMaster.create({ data });
   }
 
-  async updateBrandMaster(idBrandMaster: number, data: TBrandMaster) {
+  async updateBrandMaster(idBrandMaster: number, data: TUpdateBrandMaster) {
     return prisma.brandMaster.update({
       where: { idBrandMaster },
       data: { ...data, updatedAt: new Date() },

@@ -393,23 +393,23 @@ O sistema possui três níveis de permissão:
 
 ## 🔑 Credenciais de Teste
 
-> **Importante**: Após implementar o sistema de autenticação, adicione aqui as credenciais de usuários de teste para cada tipo de permissão.
+Os usuários de teste são criados automaticamente através da migration (admin) e dos seeds (demais usuários).
 
-Exemplo:
+### 👥 Usuários no Seed
 
-```
-Admin:
-  Email: admin@vituax.com
-  Senha: Admin@123
+| Empresa | Email | Senha |
+|---------|-------|-------|
+| **Vituax (null)** | admin@vituax.com | Admin@123 |
+| **Vituax (null)** | manager@vituax.com | Manager@123 |
+| **Vituax (null)** | member@vituax.com | Member@123 |
+| **Alpha (1)** | admin@alpha.com | Admin@123 |
+| **Alpha (1)** | manager@alpha.com | Manager@123 |
+| **Alpha (1)** | member@alpha.com | Member@123 |
+| **Beta (2)** | admin@beta.com | Admin@123 |
+| **Beta (2)** | manager@beta.com | Manager@123 |
+| **Beta (2)** | member@beta.com | Member@123 |
 
-Manager:
-  Email: manager@vituax.com
-  Senha: Manager@123
-
-Member:
-  Email: member@vituax.com
-  Senha: Member@123
-```
+> **Nota**: Todos os usuários são criados com `isActive: true` e podem fazer login imediatamente após rodar as migrations e seeds.
 
 ---
 
@@ -631,7 +631,35 @@ npx prisma studio          # Abre interface visual do banco
 npm run lint               # Verifica problemas no código
 npm run lint:fix           # Corrige problemas automaticamente
 npm run format             # Formata código com Prettier
+
+# Testes E2E (End-to-End)
+npm run test:e2e           # Executa os testes E2E
 ```
+
+#### 🧪 Como rodar os testes E2E
+
+Os testes E2E (End-to-End) testam a API de ponta a ponta, simulando requisições reais.
+
+**Pré-requisitos:**
+1. Docker instalado e rodando
+2. Banco de dados MySQL rodando (mesmo usado para desenvolvimento)
+
+**Passo a passo:**
+
+```bash
+# 1. Navegue até o diretório do backend
+cd backend-node-vix-test
+
+# 2. Suba o banco de dados (se ainda não estiver rodando)
+npm run db:up
+
+# 3. Execute os testes E2E
+npm run test:e2e
+```
+
+**Observações:**
+- Os testes E2E criam automaticamente o database `test-cloud-db-e2e` no mesmo MySQL (porta 3312)
+- Os testes resetam o banco antes de cada suíte de testes
 
 ### Frontend
 
@@ -655,6 +683,26 @@ npm run format             # Formata código com Prettier
 ```
 
 ---
+
+## 🔑 Credenciais de Teste
+
+Os usuários de teste são criados automaticamente através da migration (admin) e dos seeds (demais usuários).
+
+### 👥 Usuários no Seed
+
+| Empresa | Email | Senha |
+|---------|-------|-------|
+| **Vituax (null)** | admin@vituax.com | Admin@123 |
+| **Vituax (null)** | manager@vituax.com | Manager@123 |
+| **Vituax (null)** | member@vituax.com | Member@123 |
+| **Alpha (1)** | admin@alpha.com | Admin@123 |
+| **Alpha (1)** | manager@alpha.com | Manager@123 |
+| **Alpha (1)** | member@alpha.com | Member@123 |
+| **Beta (2)** | admin@beta.com | Admin@123 |
+| **Beta (2)** | manager@beta.com | Manager@123 |
+| **Beta (2)** | member@beta.com | Member@123 |
+
+> **Nota**: Todos os usuários são criados com `isActive: true` e podem fazer login imediatamente após rodar as migrations e seeds.
 
 ## 🤝 Boas Práticas
 
@@ -747,6 +795,34 @@ Verifique se:
 ### 🔐 Variáveis de Ambiente
 
 - [ ] **Caso você crie novas chaves no `.env`**, lembre-se de incluí-las também no `.env.example` (tanto do backend quanto do frontend)
+
+---
+
+### Melhorias Futuras
+
+Pontos que eu implementaria com mais tempo disponível:
+
+### Testes
+- **Ampliar cobertura de testes E2E** — Testes E2E cobrem múltiplas camadas em um único teste, proporcionando maior cobertura com menos código
+- **Tela de edição de funcionário** — Complementar o fluxo de CRUD de funcionários
+
+### Arquitetura
+- **Separar entidade Funcionário da entidade User** — Atualmente ambas compartilham a mesma tabela, gerando campos opcionais desnecessários. O ideal seria uma tabela `funcionario` com foreign key para `user`
+- **Unificar o tipo dos IDs** — Usuário usa UUID enquanto outras entidades usam inteiro, gerando inconsistência
+- **Monorepo ou projeto unificado** — Backend e frontend em TypeScript poderiam compartilhar tipos e validações, evitando duplicação e problemas de CORS
+
+### Validação e Segurança
+- **Validação de variáveis de ambiente na inicialização** — Garantir que todas as variáveis obrigatórias estejam presentes antes de iniciar a aplicação
+- **Middleware de validação com Zod** — Mover validações dos services para middlewares, evitando que a camada de negócio conheça detalhes HTTP como status codes
+
+### Funcionalidades
+- **"Esqueci minha senha"** — Fluxo de recuperação de senha por e-mail
+- **E-mail para admin do MSP** — Na criação de MSP, o administrador associado deveria receber um e-mail de boas-vindas
+- **Documentação Swagger completa** — Documentar todas as rotas da API com exemplos
+
+### Qualidade de Código
+- **Corrigir typos no projeto** — Exemplos: "Dow" ao invés de "Down", "ErroMessage" ao invés de "ErrorMessage"
+- **Revisar menu lateral** — Estrutura de navegação poderia ser mais intuitiva
 
 ---
 
